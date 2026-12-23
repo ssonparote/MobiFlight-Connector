@@ -460,6 +460,31 @@ namespace MobiFlight.Tests
         }
 
         [TestMethod]
+        [DataRow(0.0, (byte)0)]
+        [DataRow(7.0, (byte)7)]
+        [DataRow(13.0, (byte)13)]
+        [DataRow(-5.0, (byte)0)]
+        [DataRow(200.0, (byte)127)]
+        public void Execute_ShouldSendRawClampedValue_WhenMidiBoardOutputUsesPwmMode(double inputValue, byte expectedState)
+        {
+            // Arrange
+            var midiBoard = new Mock<MidiBoard>(null, null, "X-TOUCH MINI", new MidiBoardDefinition() { InstanceName = "X-TOUCH MINI" });
+            mockMidiBoardManager.Setup(m => m.GetMidiBoardBySerial("MI-123")).Returns(midiBoard.Object);
+            var cfg = new OutputConfigItem
+            {
+                Controller = new Controller { Name = "X-TOUCH MINI", Serial = "MI-123" },
+                Device = new OutputConfig.Output { Pin = "LED Ring Encoder 1 - Layer A", PwmMode = true },
+                TestValue = new ConnectorValue { type = FSUIPCOffsetType.Float, Float64 = inputValue }
+            };
+
+            // Act
+            executor.Execute(cfg, new ConcurrentDictionary<string, IConfigItem>(), isTest: true);
+
+            // Assert
+            midiBoard.Verify(m => m.SetOutputDeviceState("LED Ring Encoder 1 - Layer A", expectedState, true), Times.Once());
+        }
+
+        [TestMethod]
         public void Execute_ShouldSendValueToLcdDisplay_WhenDeviceTypeIsDeprecated()
         {
             // Arrange

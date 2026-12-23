@@ -359,7 +359,8 @@ namespace MobiFlight
                 Channel = output.MessageChannel,
                 Id = output.MessageIds[index],
                 ValueOn = isBlink ? output.ValueBlinkOn.Value : output.ValueOn,
-                ValueOff = output.ValueOff
+                ValueOff = output.ValueOff,
+                Capabilities = isBlink ? null : new DeviceCapability { Pwm = true }
             };
             Outputs.Add(od.Name, od);
             Log.Instance.log($"Added Output: {od.Name} Label: {od.Label} Type: {od.Type}.", LogSeverity.Debug);
@@ -408,16 +409,31 @@ namespace MobiFlight
         }
 
         public virtual void SetOutputDeviceState(string name, byte state)
-        {            
+        {
+            SetOutputDeviceState(name, state, useRawValue: false);
+        }
+
+        public virtual void SetOutputDeviceState(string name, byte state, bool useRawValue)
+        {
             if (Outputs.ContainsKey(name))
             {
-                Outputs[name].IsActive= true;
-                if (Outputs[name].State != state)
+                Outputs[name].IsActive = true;
+                if (Outputs[name].State != state || Outputs[name].UseRawValue != useRawValue)
                 {
                     Outputs[name].State = state;
+                    Outputs[name].UseRawValue = useRawValue;
                     UpdateOutputDeviceState(name);
                 }
             }
+        }
+
+        internal static byte ResolveMidiOutputValue(MidiBoardOutputDevice dev)
+        {
+            if (dev.UseRawValue)
+            {
+                return Math.Min(dev.State, (byte)127);
+            }
+            return dev.State == 0 ? dev.ValueOff : dev.ValueOn;
         }
 
         private void UpdateOutputDeviceState(string name)
@@ -429,7 +445,7 @@ namespace MobiFlight
                 // Only update if part of active layer
                 if (ActiveLayer == dev.Layer)
                 {
-                    byte outputValue = dev.State == 0 ? dev.ValueOff : dev.ValueOn;
+                    byte outputValue = ResolveMidiOutputValue(dev);
                     Log.Instance.log($"Updating Output: {name} with State: {dev.State} and Value: {outputValue}.", LogSeverity.Debug);
                     byte adaptedChannel = (byte)(dev.Channel - 1);
                     try

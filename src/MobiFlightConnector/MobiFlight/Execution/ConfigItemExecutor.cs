@@ -437,16 +437,28 @@ namespace MobiFlight.Execution
                     // throw new MidiBoardNotConnectedException(i18n._tr($"{midiBoardName} not connected"));
                 }
 
+                var output = cfg.Device as Output;
                 byte state = 0;
-                if (value != "0") state = 1;
+                if (output.PwmMode)
+                {
+                    int intState = ParseValue(value);
+                    state = (byte)Math.Clamp(intState, 0, 127);
+                }
+                else if (value != "0")
+                {
+                    state = 1;
+                }
 
                 // Midi Controller now also support multiple output pins,
                 // separated by a pipe character (|).
-                var pins = DeviceReference.SplitNames((cfg.Device as Output).Pin);
+                var pins = DeviceReference.SplitNames(output.Pin);
                 
                 foreach (var pin in pins)
                 {
-                    midiBoard.SetOutputDeviceState(pin, state);
+                    if (output.PwmMode)
+                        midiBoard.SetOutputDeviceState(pin, state, useRawValue: true);
+                    else
+                        midiBoard.SetOutputDeviceState(pin, state);
                 }
             }
             else if (SerialNumber.IsArcazeSerial(serial))

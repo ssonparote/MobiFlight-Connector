@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 namespace MobiFlight
 {
-    public class MidiBoardDevice : DeviceReference
+    public class MidiBoardDevice : ControllerDevice
     {
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public String Layer;
@@ -21,6 +21,7 @@ namespace MobiFlight
         public byte ValueOn;
         public byte ValueOff;
         public byte State = 0;
+        public bool UseRawValue = false;
         public bool IsActive = false;
         public MidiBoardOutputDevice()
         {
